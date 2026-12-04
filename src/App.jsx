@@ -10,9 +10,15 @@ const moodLabels = {
   listening: 'Ready to help',
   checking: 'Checking your request',
   responding: 'Answer ready',
+  troubleshooting: 'Troubleshooting steps ready',
+  attachment: 'Attachment reviewed',
+  redirect: 'Workplace IT support only',
+  healthy: 'Service responding',
+  failed: 'Something went wrong',
   question: 'More detail needed',
   concerned: 'Outage detected',
   matched: 'Existing incident found',
+  tracked: 'Ticket activity available',
   resolved: 'Recovery verified',
 };
 
@@ -79,13 +85,22 @@ function Ticket({ ticket, busy, approve }) {
   </article>;
 }
 
+const FAILURE_REPORT = /\b(?:errors?|fail(?:s|ed|ing)?|broken|crash(?:es|ed|ing)?|offline|down|stuck|locked|forgot|timeout|timed out|(?:can|won|doesn|isn)['\u2019]t)\b/i;
+
 function getMood(message, tickets) {
   if (!message) return 'listening';
-  if (message.ticketId && tickets.find(ticket => ticket.id === message.ticketId)?.status === 'Resolved') return 'resolved';
-  if (message.result?.source) return 'responding';
-  if (message.result?.question) return 'question';
-  if (message.result?.activeTicket) return 'matched';
-  if (message.result?.health === 503) return 'concerned';
+  const ticket = tickets.find(item => item.id === message.ticketId);
+  if (ticket?.status === 'Resolved') return 'resolved';
+  if (ticket?.status === 'Escalated') return 'concerned';
+  const result = message.result;
+  if (result?.question) return 'question';
+  if (result?.activeTicket) return 'matched';
+  if (result?.health === 503) return 'concerned';
+  if (result?.health === 200) return 'healthy';
+  if (result?.title === 'Workplace IT support') return 'redirect';
+  if (result?.source === 'Attachment') return 'attachment';
+  if (result?.answer) return FAILURE_REPORT.test(message.description ?? '') ? 'troubleshooting' : 'responding';
+  if (ticket) return 'tracked';
   return 'listening';
 }
 
@@ -108,7 +123,7 @@ export default function App() {
   const chat = chats.find(item => item.id === active);
   const messages = chat?.messages ?? [];
   const lastMessage = messages.at(-1);
-  const mood = busy === 'ask' || busy === 'approve' ? 'checking' : activity ? 'listening' : getMood(lastMessage, tickets);
+  const mood = busy ? 'checking' : error ? 'failed' : getMood(lastMessage, tickets);
   const busyRef = useRef(false);
 
   useEffect(() => {
@@ -312,7 +327,7 @@ export default function App() {
       <div className="chat-scroll" ref={scrollArea}>
         <div className="chat-content">
           {!activity && <div className="chat-avatar">
-            <div className="avatar-stage"><Avatar state={mood} /></div>
+            <div className="avatar-stage"><Avatar state={mood === 'tracked' ? 'matched' : mood} /></div>
             <div className="avatar-caption" role="status">{moodLabels[mood]}</div>
           </div>}
           {!activity && !messages.length && <div className="empty-chat">

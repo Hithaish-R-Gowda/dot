@@ -41,3 +41,7 @@ Ticket activity survives server restarts in the local `.data/tickets.json` file.
 Use **Attach file** for UTF-8 text, logs, CSV, JSON, Markdown, PDF, PNG, JPEG or
 WebP files up to 3 MB. Text files can show local findings without a Gemini key.
 PDF and image analysis use Gemini. Chat history stores findings and filenames.
+
+## Offline HTML runbook
+
+Open [dotdesk-runbook.html](dotdesk-runbook.html) directly in a browser for the IT procedures, demo walkthrough, and jury scorecard.

@@ -1,168 +1,171 @@
 import { Component, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { DataTexture, LinearFilter, MathUtils } from 'three';
+import { MathUtils, QuadraticBezierCurve3, Vector3 } from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-const INK = '#b8e9c9';
-const EYE_DOTS = [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0]];
-const EXPRESSIONS = {
-  listening: { smile: 0.17, eye: 1, open: 0, tilt: 0 },
-  checking: { smile: 0, eye: 0.7, open: 0, tilt: 0 },
-  responding: { smile: 0.12, eye: 0.9, open: 0.35, tilt: 0.04 },
-  question: { smile: 0, eye: 1.1, open: 1, tilt: -0.13 },
-  matched: { smile: 0.26, eye: 0.75, open: 0, tilt: 0.08 },
-  resolved: { smile: 0.31, eye: 0.5, open: 0, tilt: 0 },
-  concerned: { smile: -0.18, eye: 1.2, open: 0, tilt: -0.08 },
+const FACES = {
+  listening: { eye: 1, smile: 0.14, width: 0.29, tilt: 0, brow: 0 },
+  checking: { eye: 0.72, smile: 0, width: 0.23, tilt: 0.08, brow: -0.12 },
+  troubleshooting: { eye: 0.64, smile: -0.11, width: 0.28, tilt: -0.1, brow: -0.28 },
+  attachment: { eye: 1.15, smile: 0.1, width: 0.21, tilt: 0.11, brow: 0.23 },
+  redirect: { eye: 1.04, smile: 0, width: 0.19, tilt: -0.16, brow: 0.28 },
+  healthy: { eye: 0.88, smile: 0.29, width: 0.37, tilt: 0.05, brow: 0.12 },
+  failed: { eye: 0.76, smile: -0.25, width: 0.22, tilt: -0.12, brow: -0.24 },
+  responding: { eye: 1, smile: 0.22, width: 0.34, tilt: -0.035, brow: 0.08 },
+  question: { eye: 1.2, smile: 0.05, width: 0.15, tilt: -0.17, brow: 0.32 },
+  concerned: { eye: 0.9, smile: -0.19, width: 0.27, tilt: 0.08, brow: -0.31 },
+  matched: { eye: 1, smile: 0.18, width: 0.32, tilt: 0.11, brow: 0.12 },
+  resolved: { eye: 0.73, smile: 0.34, width: 0.42, tilt: -0.07, brow: 0.16 },
 };
 
-function facePoints(expression, blink = 1) {
-  const points = [];
-  const addDot = (x, y) => points.push(x, y, 0.16 - 0.15 * (x * x + y * y));
+function Mouth({ expression, color }) {
+  const { smile, width } = expression;
+  const curve = useMemo(() => new QuadraticBezierCurve3(
+    new Vector3(-width, 0, 0),
+    new Vector3(0, -smile, 0),
+    new Vector3(width, 0, 0),
+  ), [smile, width]);
+  const capRadius = 0.037;
 
-  for (const side of [-1, 1]) {
-    for (const [column, row] of EYE_DOTS) {
-      addDot(side * 0.67 + column * 0.155, 0.34 + row * 0.17 * expression.eye * blink);
-    }
-  }
-
-  for (let index = 0; index < 7; index += 1) {
-    const t = index / 3 - 1;
-    const angle = index / 7 * Math.PI * 2;
-    const x = MathUtils.lerp(t * 0.5, Math.cos(angle) * 0.23, expression.open);
-    const y = MathUtils.lerp(
-      -0.36 - expression.smile * (1 - t * t),
-      -0.41 + Math.sin(angle) * 0.19,
-      expression.open,
-    );
-    addDot(x, y);
-  }
-
-  return points;
+  return (
+    <group position={[0, -0.29, 0.85]}>
+      <mesh>
+        <tubeGeometry args={[curve, 20, capRadius, 8, false]} />
+        <meshBasicMaterial color={color} />
+      </mesh>
+      {[-width, width].map((x) => (
+        <mesh key={x} position={[x, 0, 0]}>
+          <sphereGeometry args={[capRadius, 12, 8]} />
+          <meshBasicMaterial color={color} />
+        </mesh>
+      ))}
+    </group>
+  );
 }
 
-function dotTexture() {
-  const size = 32;
-  const middle = (size - 1) / 2;
-  const data = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const radius = Math.hypot(x - middle, y - middle) / middle;
-      const opacity = MathUtils.clamp((0.84 - radius) * 12, 0, 1);
-      data.set([255, 255, 255, Math.round(opacity * 255)], (y * size + x) * 4);
-    }
-  }
-  const texture = new DataTexture(data, size, size);
-  texture.magFilter = LinearFilter;
-  texture.minFilter = LinearFilter;
-  texture.needsUpdate = true;
-  return texture;
-}
+function Robot({ expression, mood, reducedMotion, cursor }) {
+  const head = useRef();
+  const eyes = useRef();
+  const shell = useMemo(() => new RoundedBoxGeometry(2.7, 1.98, 1.39, 5, 0.48), []);
+  const visor = useMemo(() => new RoundedBoxGeometry(2.27, 1.46, 0.28, 5, 0.135), []);
+  const color = ['concerned', 'failed'].includes(mood) ? '#ffd88d' : '#b5ffdb';
 
-function AvatarScene({ expression, state, reducedMotion }) {
-  const rig = useRef();
-  const face = useRef();
-  const material = useRef();
-  const texture = useMemo(dotTexture, []);
-  const initial = useMemo(() => Float32Array.from(facePoints(EXPRESSIONS.listening)), []);
+  useEffect(() => () => {
+    shell.dispose();
+    visor.dispose();
+  }, [shell, visor]);
 
-  useEffect(() => () => texture.dispose(), [texture]);
-
-  useFrame(({ clock, pointer }, delta) => {
+  useFrame(({ clock }, delta) => {
+    if (reducedMotion) return;
+    const { x, y } = cursor.current;
     const time = clock.elapsedTime;
-    const ease = reducedMotion ? 1 : 1 - Math.exp(-12 * delta);
-    const blink = reducedMotion ? 1 : MathUtils.clamp(Math.abs(time % 4.9 - 4.6) / 0.13, 0.1, 1);
-    const target = facePoints(expression, blink);
-    const position = face.current;
-    for (let index = 0; index < target.length; index += 1) {
-      position.array[index] = MathUtils.lerp(position.array[index], target[index], ease);
+    const blink = MathUtils.clamp(Math.abs(time % 4.7 - 4.43) / 0.12, 0.07, 1);
+    const turn = head.current.rotation;
+    turn.x = MathUtils.damp(turn.x, y * 0.28, 11, delta);
+    turn.y = MathUtils.damp(turn.y, x * 0.58, 11, delta);
+    turn.z = MathUtils.damp(turn.z, expression.tilt, 9, delta);
+    eyes.current.position.x = MathUtils.damp(eyes.current.position.x, x * 0.11, 15, delta);
+    eyes.current.position.y = MathUtils.damp(eyes.current.position.y, -y * 0.07, 15, delta);
+    for (const eye of eyes.current.children) {
+      eye.scale.y = MathUtils.damp(eye.scale.y, expression.eye * blink, 22, delta);
     }
-    position.needsUpdate = true;
-    material.current.opacity = state === 'checking' && !reducedMotion ? 0.77 + Math.sin(time * 5) * 0.19 : 1;
-    rig.current.position.y = reducedMotion ? 0 : Math.sin(time * 1.6) * 0.055;
-    rig.current.rotation.x = reducedMotion ? 0 : -pointer.y * 0.11;
-    rig.current.rotation.y = reducedMotion ? 0 : pointer.x * 0.2 + Math.sin(time * 0.95) * 0.075;
-    rig.current.rotation.z = MathUtils.lerp(rig.current.rotation.z, expression.tilt, ease);
   });
 
   return (
-    <points ref={rig}>
-      <bufferGeometry>
-        <bufferAttribute ref={face} attach="attributes-position" args={[initial, 3]} />
-      </bufferGeometry>
-      <pointsMaterial
-        ref={material}
-        map={texture}
-        color={INK}
-        size={0.45}
-        transparent
-        alphaTest={0.015}
-        depthWrite={false}
-        toneMapped={false}
-      />
-    </points>
-  );
-}
-
-function FaceFallback({ expression }) {
-  const points = facePoints(expression);
-  return (
-    <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
-      <div style={{ position: 'relative', width: 'min(54%, 145px)', aspectRatio: '1.55', transform: `rotate(${expression.tilt}rad)` }}>
-        {points.filter((_, index) => index % 3 === 0).map((x, index) => (
-          <span key={index} style={{
-            position: 'absolute',
-            width: '6%',
-            aspectRatio: '1',
-            left: `${50 + x * 50}%`,
-            top: `${50 - points[index * 3 + 1] * 72}%`,
-            transform: 'translate(-50%, -50%)',
-            borderRadius: '50%',
-            background: INK,
-          }} />
+    <group ref={head} rotation={[0, 0, expression.tilt]}>
+      <mesh geometry={shell}>
+        <meshStandardMaterial color="#a3cbbb" metalness={0.26} roughness={0.32} />
+      </mesh>
+      <mesh position={[0, 0.015, 0.66]} geometry={visor}>
+        <meshPhysicalMaterial color="#102824" metalness={0.19} roughness={0.31} clearcoat={0.65} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <group key={side} position={[side * 1.34, 0, -0.08]} rotation={[0, 0, Math.PI / 2]}>
+          <mesh>
+            <cylinderGeometry args={[0.36, 0.36, 0.24, 32, 1]} />
+            <meshStandardMaterial color="#36594d" metalness={0.32} roughness={0.46} />
+          </mesh>
+          <mesh position={[0, -side * 0.14, 0]}>
+            <cylinderGeometry args={[0.23, 0.25, 0.06, 32, 1]} />
+            <meshStandardMaterial color="#8fd8b2" metalness={0.3} roughness={0.34} />
+          </mesh>
+        </group>
+      ))}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.51, 0.39 + (mood === 'question' && side === 1 ? 0.09 : 0), 0.82]}
+          rotation={[0, 0, Math.PI / 2 - side * expression.brow]}>
+          <capsuleGeometry args={[0.027, 0.17, 5, 10]} />
+          <meshBasicMaterial color={color} />
+        </mesh>
+      ))}
+      <group ref={eyes} position={[0, 0, 0]}>
+        {[-0.49, 0.49].map((x) => (
+          <mesh key={x} position={[x, 0.09, 0.85]} scale={[1, expression.eye, 1]}>
+            <capsuleGeometry args={[0.115, 0.16, 8, 16]} />
+            <meshBasicMaterial color={color} />
+          </mesh>
         ))}
-      </div>
-    </div>
+      </group>
+      <Mouth expression={expression} color={color} />
+    </group>
   );
 }
 
-class GraphicsBoundary extends Component {
+class AvatarBoundary extends Component {
   state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
-  }
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? null : this.props.children; }
 }
 
 export default function Avatar({ state = 'listening' }) {
-  const expression = EXPRESSIONS[state] ?? EXPRESSIONS.listening;
+  const stage = useRef();
+  const cursor = useRef({ x: 0, y: 0 });
   const [reducedMotion, setReducedMotion] = useState(
     () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
 
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const handleChange = (event) => setReducedMotion(event.matches);
-    preference.addEventListener('change', handleChange);
-    return () => preference.removeEventListener('change', handleChange);
+    const update = (event) => setReducedMotion(event.matches);
+    preference.addEventListener('change', update);
+    return () => preference.removeEventListener('change', update);
   }, []);
 
-  const fallback = <FaceFallback expression={expression} />;
+  useEffect(() => {
+    if (reducedMotion) return;
+    function track(event) {
+      if (event.pointerType === 'touch') return;
+      const bounds = stage.current.getBoundingClientRect();
+      cursor.current = {
+        x: MathUtils.clamp((event.clientX - bounds.left - bounds.width / 2) / 260, -1, 1),
+        y: MathUtils.clamp((event.clientY - bounds.top - bounds.height / 2) / 230, -1, 1),
+      };
+    }
+    function reset() { cursor.current = { x: 0, y: 0 }; }
+    function leave(event) { if (!event.relatedTarget) reset(); }
+
+    window.addEventListener('pointermove', track, { passive: true });
+    window.addEventListener('pointerout', leave);
+    window.addEventListener('blur', reset);
+    return () => {
+      window.removeEventListener('pointermove', track);
+      window.removeEventListener('pointerout', leave);
+      window.removeEventListener('blur', reset);
+      reset();
+    };
+  }, [reducedMotion]);
+
   return (
-    <div aria-hidden="true" style={{ position: 'relative', width: '100%', height: '100%' }}>
-      <GraphicsBoundary fallback={fallback}>
-        <Canvas
-          camera={{ position: [0, 0, 4.6], fov: 35 }}
-          dpr={[1, 1.65]}
-          fallback={fallback}
-          gl={{ alpha: true, antialias: true }}
-          frameloop={reducedMotion ? 'demand' : 'always'}
-        >
-          <AvatarScene expression={expression} state={state} reducedMotion={reducedMotion} />
+    <div ref={stage} className="avatar-model" aria-hidden="true">
+      <AvatarBoundary>
+        <Canvas camera={{ position: [0, 0.1, 5.8], fov: 33 }} dpr={[1, 1.75]}
+          frameloop={reducedMotion ? 'demand' : 'always'} gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }}>
+          <hemisphereLight args={['#ecfff7', '#4c665e', 1.8]} />
+          <directionalLight position={[-3, 4, 5]} intensity={3.2} color="#e9fff1" />
+          <directionalLight position={[3, 2, -3]} intensity={2.8} color="#80eac8" />
+          <Robot expression={FACES[state] ?? FACES.listening} mood={state} reducedMotion={reducedMotion} cursor={cursor} />
         </Canvas>
-      </GraphicsBoundary>
+      </AvatarBoundary>
     </div>
   );
 }

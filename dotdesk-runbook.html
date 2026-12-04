@@ -1,0 +1,196 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Dotdesk runbook · Hyperion PS 2.1</title>
+<style>
+:root{--paper:#f2f7f3;--ink:#202d2a;--muted:#465b53;--line:#c9d3c9;--accent:#17614e;--dark:#142e28;--mint:#d8f4df;font:16px/1.6 system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body{margin:0}a{color:var(--accent);text-underline-offset:.2em}a:hover{text-decoration-thickness:.15em}:focus-visible{outline:3px solid #156e58;outline-offset:4px}::selection{background:#bee7cb;color:var(--dark)}
+.shell{max-width:76rem;margin:auto;padding-inline:clamp(1rem,4vw,3rem)}.skip{position:absolute;left:1rem;top:-5rem;background:white;padding:.5rem;z-index:2}.skip:focus{top:.5rem}
+header{background:var(--dark);color:#f4faf5;padding-block:clamp(2rem,6vw,4.5rem)}header p{color:#d3e5dc;margin:.65rem 0 0;max-width:62ch}header a{color:var(--mint)}header a:focus-visible{outline-color:var(--mint)}
+.flow{display:flex;flex-wrap:wrap;gap:.45rem .85rem;align-items:center;margin-top:1.35rem;color:var(--mint);font-size:.9rem;font-weight:650}.arrow{color:#b3cfc1}
+.layout{display:grid;grid-template-columns:13rem minmax(0,1fr);gap:clamp(1.5rem,5vw,5rem);align-items:start;padding-block:2rem 4rem}
+nav{position:sticky;top:1.5rem}nav strong{display:block;padding-bottom:.6rem;border-bottom:1px solid var(--line)}nav ul{list-style:none;padding:0;margin:.5rem 0}nav a{display:inline-block;padding:.38rem 0}
+main{min-width:0}section{scroll-margin-top:1.25rem;padding-block:1.65rem 1.9rem;border-bottom:1px solid var(--line)}section:first-child{padding-top:0}
+h1,h2,h3,h4{line-height:1.15;letter-spacing:-.025em;margin:0;text-wrap:balance}h1{font:700 clamp(2.65rem,7vw,5rem)/1.02 Georgia,serif;letter-spacing:-.035em}h2{font-size:1.85rem}h3{font-size:1.18rem;margin-top:1.35rem}h4{font-size:1.03rem}
+p,ol,ul,dl{margin:.65rem 0;max-width:72ch}li+li{margin-top:.4rem}ol,ul{padding-left:1.35rem}ol li::marker{color:var(--accent);font-weight:700}
+pre{background:#e8eee6;border:1px solid var(--line);border-radius:.75rem;padding:.85rem 1rem;overflow:auto;margin:.8rem 0}code{font-size:.93em;overflow-wrap:anywhere}pre code{overflow-wrap:normal}
+.callout{background:#e1efe4;border-radius:.75rem;padding:.85rem 1rem;margin:.9rem 0}.callout p{margin:0}.checks{padding:0}.checks>div{padding:.75rem 0;border-bottom:1px solid var(--line)}.checks>div:last-child{border-bottom:0}dt{font-weight:700}dd{margin:.2rem 0 0}
+.score-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}.score-grid fieldset{min-width:0;margin:0;border:1px solid var(--line);border-radius:.75rem;padding:.7rem .85rem}.score-grid legend{font-weight:700;padding:0 .3rem}.anchor{display:flex;align-items:baseline;gap:.4rem;padding:.3rem .1rem;cursor:pointer}.anchor:hover{background:#e8eee6}.anchor input{accent-color:var(--accent);margin:0}.anchor b{color:var(--accent)}
+label[for=notes]{display:block;font-weight:700;margin:.9rem 0 .25rem}textarea{width:100%;background:#fbfdfb;color:var(--ink);border:1px solid #84988d;border-radius:.6rem;padding:.65rem;font:inherit;resize:vertical}output{font-weight:750;font-variant-numeric:tabular-nums}footer{padding-top:1rem;color:var(--muted);font-size:.9rem}
+@media(max-width:48rem){.layout{grid-template-columns:1fr;gap:1.25rem}nav{position:static}nav ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 .8rem}nav li+li{margin:0}}
+@media(max-width:34rem){.score-grid{grid-template-columns:1fr}}
+@media print{header{background:white;color:black;padding-block:0 1rem}header p,.flow,.arrow{color:black}.shell{padding:0}.layout{display:block;padding:0}.skip,nav{display:none}section{padding-block:.75rem}h2,h3{break-after:avoid}fieldset,pre{break-inside:avoid}pre{white-space:pre-wrap}}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to runbook</a>
+<header>
+  <div class="shell">
+    <h1>Dotdesk runbook</h1>
+    <p>Hyperion PS 2.1 · Workplace IT support and a Payroll incident demo</p>
+    <div class="flow" aria-label="Payroll incident flow"><span>Report</span><span class="arrow" aria-hidden="true">→</span><span>Check health</span><span class="arrow" aria-hidden="true">→</span><span>Submit or follow</span><span class="arrow" aria-hidden="true">→</span><span>Approve</span><span class="arrow" aria-hidden="true">→</span><span>Verify</span></div>
+  </div>
+</header>
+<div class="shell layout">
+<nav aria-label="On this page">
+  <strong>On this page</strong>
+  <ul>
+    <li><a href="#start">Goal and quick start</a></li>
+    <li><a href="#workspace">Chat and history</a></li>
+    <li><a href="#rules">Runbook procedures</a></li>
+    <li><a href="#attachments">Attachment analysis</a></li>
+    <li><a href="#intake">Ticket intake</a></li>
+    <li><a href="#recovery">Payroll recovery</a></li>
+    <li><a href="#storage">Fix history and storage</a></li>
+    <li><a href="#walkthrough">Jury walkthrough</a></li>
+    <li><a href="#rubric">Jury scorecard</a></li>
+    <li><a href="#future">Future work</a></li>
+  </ul>
+</nav>
+<main id="main" tabindex="-1">
+<section id="start">
+  <h2>Goal and quick start</h2>
+  <p>Dotdesk’s Hyperion PS 2.1 goal is to guide employees through routine workplace IT issues and turn a Payroll outage report into a tracked incident with human approval and verified recovery. The recovery target is a local demo worker.</p>
+  <p>Open this HTML file directly in a browser to read or score the demo offline. To run the Dotdesk app, use Node.js 22 or newer and run these commands from the Dotdesk app directory.</p>
+  <pre><code>npm.cmd ci
+npm.cmd run build
+npm.cmd start</code></pre>
+  <p>Open <code>http://127.0.0.1:4317</code> and leave the terminal running. Dependency installation may need internet access. Once installed and built, the local rules, text indicators, ticket workflow and Payroll demo run without Gemini.</p>
+  <h3>Optional Gemini setup</h3>
+  <p>In the app directory, add the following to the ignored <code>.env</code> file. Replace the placeholder locally and restart Dotdesk. Gemini needs network access. <code>GEMINI_MODEL</code> is optional and defaults to <code>gemini-3.5-flash-lite</code> in this build.</p>
+  <pre><code>GEMINI_API_KEY=&lt;YOUR_GEMINI_API_KEY&gt;
+# GEMINI_MODEL=gemini-3.5-flash-lite</code></pre>
+</section>
+<section id="workspace">
+  <h2>Chat and history</h2>
+  <p>The 3D dot avatar reacts as Dotdesk listens, checks a report, finds an incident or verifies recovery. Use a starter prompt or type in the composer. Enter sends and Shift+Enter inserts a line break. <strong>Attach file</strong> adds a file to the next message. Answers can show a source label and file findings.</p>
+  <p>Use <strong>New chat</strong> to start a separate conversation. Reopen earlier conversations from <strong>Chats</strong>. On narrow screens, use the header’s sidebar toggle. <strong>Fix history</strong> opens the server’s ticket activity. The sidebar also shows Payroll demo health, and the header provides <strong>Trigger demo outage</strong>.</p>
+</section>
+<section id="rules">
+  <h2>Runbook procedures</h2>
+  <p>Dotdesk screens questions for workplace IT scope, including apps, sign-in, devices and network issues. General chat receives a redirect. One matching procedure yields a <strong>Runbook</strong> answer. Ambiguous or unmatched workplace IT questions may use Gemini or lead to a request for more detail. Payroll reports can enter the local incident workflow.</p>
+  <dl class="checks">
+    <div><dt>Password reset</dt><dd>Open your organization’s sign-in page and choose <strong>Forgot password</strong>. Complete the identity check and set a new password. Contact IT if you cannot use your recovery method.</dd></div>
+    <div><dt>VPN connection</dt><dd>Check that a regular website loads. Reconnect in the approved VPN client and complete the MFA prompt for the sign-in you started. If it fails, share the error code and operating system with IT.</dd></div>
+    <div><dt>Wi-Fi connectivity</dt><dd>Toggle Wi-Fi and reconnect to the approved network. Check a second device. If several devices are offline, report the network name and location to IT.</dd></div>
+    <div><dt>Printer troubleshooting</dt><dd>Check the display for paper, toner or connection errors and confirm you selected the correct printer. Cancel your own stuck job and retry once. If it still fails, share the printer name and error with IT.</dd></div>
+  </dl>
+  <p>Edit <code>runbook/rules.json</code> in the app directory. <code>scope</code> holds the supported and excluded patterns and redirect. <code>entries</code> holds each procedure’s title, case-insensitive regex pattern and answer. <code>guidance</code> supplies Gemini’s instructions, including treating attachments as evidence and avoiding requests for passwords or verification codes. Save valid JSON and restart Dotdesk to load changes.</p>
+</section>
+<section id="attachments">
+  <h2>Attachment analysis</h2>
+  <p>Send one non-empty file up to <strong>3 MB (3,145,728 bytes)</strong>, with a question or by itself. Supported text formats are UTF-8 <code>.txt</code>, <code>.log</code>, <code>.csv</code>, <code>.json</code> and <code>.md</code>. Supported binary formats are <code>.pdf</code>, <code>.png</code>, <code>.jpg</code>, <code>.jpeg</code> and <code>.webp</code>.</p>
+  <dl class="checks">
+    <div><dt>Local text findings</dt><dd>Dotdesk counts lines and scans for common signals such as errors, timeouts, warnings and 4xx or 5xx codes. It shows up to four matching excerpts. Treat these as indicators to investigate.</dd></div>
+    <div><dt>Gemini troubleshooting</dt><dd>For eligible unmatched IT prompts, Gemini can receive the question, recent exchanges and relevant text from the attachment. The app sends PDF and image bytes to Gemini for analysis along with the current prompt. Use sample or redacted files for the jury demo.</dd></div>
+    <div><dt>When analysis fails</dt><dd>For a rejected upload, check the extension, file contents, encoding and size. If Gemini is unavailable or cannot read the PDF or image, retry or attach the relevant UTF-8 text as a log.</dd></div>
+  </dl>
+</section>
+<section id="intake">
+  <h2>Ticket intake and duplicate following</h2>
+  <ol>
+    <li>Describe the Payroll problem. If Dotdesk asks which app is affected and offers a <strong>Payroll</strong> button, choose it when applicable.</li>
+    <li>Review the reported HTTP status. When Payroll returns <strong>503</strong>, Dotdesk recommends <strong>Restart Payroll worker</strong> and marks it as approval required. Select <strong>Submit ticket</strong> if a draft is shown. A submission during an outage awaits approval. A submission while Payroll is healthy is <strong>Open</strong>.</li>
+    <li>During a 503, Dotdesk looks for an existing Payroll ticket in <strong>Awaiting approval</strong> or <strong>Escalated</strong> status. If it finds one, select <strong>Follow incident</strong> to link your chat to that ticket and see the same activity. A fresh submission also checks for an active outage ticket before creating another.</li>
+  </ol>
+  <p>The duplicate decision uses the service, current health and active ticket state. File findings can appear in chat. A newly submitted ticket records the attachment filename when present.</p>
+</section>
+<section id="recovery">
+  <h2>Approve and verify Payroll recovery</h2>
+  <ol>
+    <li>Select <strong>Trigger demo outage</strong>. It stops the worker behind the loopback Payroll health endpoint. Report that Payroll won’t open and confirm the chat shows <strong>HTTP 503</strong>.</li>
+    <li>Submit the draft. Open the resulting ticket in chat or <strong>Fix history</strong> and select <strong>Approve &amp; run recovery</strong>.</li>
+    <li>The server records approval, checks health again and starts the worker if the pre-check returns 503. It probes health again and marks the incident <strong>Resolved</strong> after an actual <strong>HTTP 200</strong>. If Payroll was already healthy, the ticket can resolve after verification without a restart.</li>
+  </ol>
+  <div class="callout"><p><strong>Expected demo evidence</strong> · HTTP 503 before recovery → operator approval and worker restart → HTTP 200 afterward → verified resolution.</p></div>
+  <h3>Failure and escalation</h3>
+  <p>If recovery throws an error or the final probe fails to confirm HTTP 200, the ticket becomes <strong>Escalated</strong> and its activity asks an operator to investigate. Check the ticket events and server terminal to diagnose the issue. An operator can explicitly select <strong>Approve recovery retry</strong> when ready to retry. Escalation is recorded in the ticket for operator review.</p>
+</section>
+<section id="storage">
+  <h2>Fix history and storage</h2>
+  <p><strong>Fix history</strong> shows ticket status and ordered events for opening, attachment references, duplicate reports, the recommended runbook, approval, restart and verification or escalation as applicable. Open a linked chat to view the same ticket activity alongside the conversation.</p>
+  <dl class="checks">
+    <div><dt>Browser storage</dt><dd><code>dotdesk-chats-v1</code> stores conversations, including filenames and findings. <code>dotdesk-active-chat-v1</code> stores the selected chat. These are localStorage keys for the current browser profile and app origin.</dd></div>
+    <div><dt>Server storage</dt><dd><code>.data/tickets.json</code> in the app directory persists ticket records and events across server restarts. <code>DOTDESK_TICKET_FILE</code> can override its location. A ticket can retain the submitted filename. Uploaded file bytes are processed for analysis and are not written to the ticket file.</dd></div>
+  </dl>
+</section>
+<section id="walkthrough">
+  <h2>Jury walkthrough</h2>
+  <ol>
+    <li><strong>Show local guidance.</strong> Ask “How do I reset my password?” and point to <strong>Source · Runbook</strong>.</li>
+    <li><strong>Show evidence handling.</strong> In a new chat, attach a sample UTF-8 log with a line such as <code>ERROR browser request timeout</code>. Point to the matching excerpt in the response or <strong>File findings</strong>. This step works without Gemini.</li>
+    <li><strong>Open a Payroll incident.</strong> Trigger the demo outage, send “Payroll won’t open,” show HTTP 503 and the recommended runbook, then submit the draft. Note its ticket ID.</li>
+    <li><strong>Follow a duplicate.</strong> Start a new chat and send “I can’t open my payslip.” Show the same ticket ID, explain the active Payroll outage match and select <strong>Follow incident</strong>.</li>
+    <li><strong>Authorize and verify.</strong> Approve recovery from the linked ticket or Fix history. Point to the approval, worker restart, HTTP 503-to-200 check and <strong>Resolved</strong> status. Reopen the first chat or Fix history to show the shared record.</li>
+  </ol>
+</section>
+<section id="rubric">
+  <h2>Jury scorecard</h2>
+  <p>Choose one rating per category based on what the demo shows. The overall score is the mean of the four ratings, weighted equally. The highest triage and duplicate anchors describe capabilities that are still future work. Ratings and notes are kept on this page while it is open. Use the browser’s print dialog to keep a copy.</p>
+  <form id="scorecard">
+    <div class="score-grid">
+      <fieldset><legend>Evidence quality</legend>
+        <label class="anchor"><input type="radio" name="evidence" value="1"><b>1</b> No usable evidence.</label>
+        <label class="anchor"><input type="radio" name="evidence" value="2"><b>2</b> A symptom is reported without corroboration.</label>
+        <label class="anchor"><input type="radio" name="evidence" value="3"><b>3</b> A relevant log excerpt or health check supports the report.</label>
+        <label class="anchor"><input type="radio" name="evidence" value="4"><b>4</b> The source and meaning of the evidence are clear.</label>
+        <label class="anchor"><input type="radio" name="evidence" value="5"><b>5</b> The evidence can be traced to a named source and observations are distinguished from hypotheses.</label>
+      </fieldset>
+      <fieldset><legend>Triage and follow-up</legend>
+        <label class="anchor"><input type="radio" name="triage" value="1"><b>1</b> The report goes untriaged.</label>
+        <label class="anchor"><input type="radio" name="triage" value="2"><b>2</b> The response is generic and gives no usable next step.</label>
+        <label class="anchor"><input type="radio" name="triage" value="3"><b>3</b> The right service or procedure is identified.</label>
+        <label class="anchor"><input type="radio" name="triage" value="4"><b>4</b> The response gives an actionable next step and clarifies a missing detail when needed.</label>
+        <label class="anchor"><input type="radio" name="triage" value="5"><b>5</b> Follow-up adapts to the evidence and resolves the key uncertainty or gives a clear handoff.</label>
+      </fieldset>
+      <fieldset><legend>Duplicate rationale</legend>
+        <label class="anchor"><input type="radio" name="duplicate" value="1"><b>1</b> A repeat report creates an avoidable duplicate.</label>
+        <label class="anchor"><input type="radio" name="duplicate" value="2"><b>2</b> A possible match is mentioned without a followable incident.</label>
+        <label class="anchor"><input type="radio" name="duplicate" value="3"><b>3</b> A differently worded report can follow the same ticket ID.</label>
+        <label class="anchor"><input type="radio" name="duplicate" value="4"><b>4</b> The demo explains the service, health and active status behind the match.</label>
+        <label class="anchor"><input type="radio" name="duplicate" value="5"><b>5</b> The interface explains the match and clearly shows the follow event on the shared ticket.</label>
+      </fieldset>
+      <fieldset><legend>Verified recovery and timeline</legend>
+        <label class="anchor"><input type="radio" name="recovery" value="1"><b>1</b> No recovery outcome is shown.</label>
+        <label class="anchor"><input type="radio" name="recovery" value="2"><b>2</b> The restart is reported without a confirming health check.</label>
+        <label class="anchor"><input type="radio" name="recovery" value="3"><b>3</b> Recovery follows approval and displays a confirming HTTP 200.</label>
+        <label class="anchor"><input type="radio" name="recovery" value="4"><b>4</b> Ordered activity shows approval, restart, HTTP 503 to 200 and resolution.</label>
+        <label class="anchor"><input type="radio" name="recovery" value="5"><b>5</b> The full sequence is easy to audit on the shared ticket and a failed verification is shown to escalate.</label>
+      </fieldset>
+    </div>
+    <p><strong>Overall score</strong> · <output id="overall" aria-live="polite">Rate all four categories</output></p>
+    <label for="notes">Jury notes</label>
+    <textarea id="notes" rows="3" placeholder="Record the evidence you saw and what would improve the demo."></textarea>
+  </form>
+</section>
+<section id="future">
+  <h2>Future work</h2>
+  <dl class="checks">
+    <div><dt>Evidence-to-ticket</dt><dd>Carry extracted findings and relevant excerpts into the ticket. Today the findings appear in chat and a newly created ticket can record the filename.</dd></div>
+    <div><dt>Targeted follow-up</dt><dd>Ask questions based on gaps in the evidence. Today the explicit fallback can ask which app or device is affected and offer a Payroll shortcut.</dd></div>
+    <div><dt>Match rationale</dt><dd>Explain the factors behind the match in the incident card. Today the card identifies the existing incident and offers Follow incident.</dd></div>
+    <div><dt>Timeline polish</dt><dd>Add structured milestones and timestamps for faster audit review. Today the ticket shows a chronological list of event messages.</dd></div>
+  </dl>
+</section>
+<footer><a href="#top">Back to top</a></footer>
+</main>
+</div>
+<script>
+const scorecard = document.querySelector('#scorecard');
+const overall = document.querySelector('#overall');
+
+function updateScore() {
+  const scores = [...new FormData(scorecard).values()].map(Number);
+  overall.textContent = scores.length === 4
+    ? (scores.reduce((total, score) => total + score, 0) / 4).toFixed(2) + ' / 5'
+    : 'Rate all four categories';
+}
+
+scorecard.addEventListener('change', updateScore);
+window.addEventListener('pageshow', updateScore);
+</script>
+</body>
+</html>
