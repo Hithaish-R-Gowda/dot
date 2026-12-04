@@ -2,7 +2,7 @@ import { Component, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { DataTexture, LinearFilter, MathUtils } from 'three';
 
-const INK = '#303332';
+const INK = '#b8e9c9';
 const EYE_DOTS = [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0]];
 const EXPRESSIONS = {
   listening: { smile: 0.17, eye: 1, open: 0, tilt: 0 },
