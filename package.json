@@ -1,0 +1,18 @@
+{
+  "name": "dotdesk",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "api": "node --env-file-if-exists=.env server.mjs",
+    "build": "vite build",
+    "start": "node --env-file-if-exists=.env server.mjs"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^9.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "^0.183.0",
+    "vite": "^7.0.0"
+  }
+}
